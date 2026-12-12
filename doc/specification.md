@@ -1,6 +1,7 @@
 # SimpleVM specification
 
 The development SDK baseline is Flutter 3.50.3 with Dart 3.14.3.
+Start with the [usage guide](usage.md) to build and share a view model.
 
 ## Public API
 

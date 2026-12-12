@@ -15,18 +15,33 @@ dependencies:
       ref: dev
 ```
 
-Run `flutter pub get`. The current version is `0.0.1-dev.2` and the API may
-change during development. Pin `ref` to a commit for a reproducible build.
+Run `flutter pub get`. To fetch a newer commit on `dev`, run
+`flutter pub upgrade simple_vm`. Pin `ref` to a commit for a reproducible
+build. The current version is `0.0.1-dev.2`.
 
-## Counter
+## Quick start
 
-Create state on a view model, read it in a view, and call model methods from
-event callbacks. Use a `SimpleComponent` when a region of a view needs its own
-rebuild boundary.
+Put this counter in your Flutter app's `lib/main.dart`, then run `flutter run`.
+It uses Flutter widgets and the SimpleVM package.
 
 ```dart
 import 'package:flutter/widgets.dart';
 import 'package:simple_vm/simple_vm.dart';
+
+void main() {
+  runApp(
+    const Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: Color(0xFFFFFFFF),
+        child: DefaultTextStyle(
+          style: TextStyle(color: Color(0xFF1B1B1B), fontSize: 20),
+          child: CounterPage(),
+        ),
+      ),
+    ),
+  );
+}
 
 class CounterModel extends SimpleViewModel {
   final _count = state(0);
@@ -36,26 +51,49 @@ class CounterModel extends SimpleViewModel {
   @override
   void onInit() => own(_count);
 
-  void increment() => _count.value++;
+  void increment() => _count.update((count) => count + 1);
 }
 
-class CounterView extends SimpleView<CounterModel> {
-  const CounterView({super.key});
+class CounterPage extends SimpleView<CounterModel> {
+  const CounterPage({super.key});
 
   @override
   CounterModel create() => CounterModel();
 
   @override
-  Widget build(BuildContext context, CounterModel vm) => GestureDetector(
-    onTap: vm.increment,
-    child: Text('Count ${vm.count}'),
+  Widget build(BuildContext context, CounterModel vm) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const CounterLabel(),
+        GestureDetector(
+          onTap: vm.increment,
+          child: const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('Increment'),
+          ),
+        ),
+      ],
+    ),
   );
+}
+
+class CounterLabel extends SimpleComponent<CounterModel> {
+  const CounterLabel({super.key});
+
+  @override
+  Widget build(BuildContext context, CounterModel vm) {
+    return Text('Count: ${vm.count}');
+  }
 }
 ```
 
-Views dispose models they create. Use `SimpleView.borrowed` to pass an initialized
-model owned by a screen, feature, or session. Use constructor injection to
-share state across view models.
+`CounterPage` creates and owns the model. `CounterLabel` finds that model
+through its ancestor and tracks the `count` read. Tapping **Increment**
+updates the label through its own reactive rebuild boundary.
+
+See the [usage guide](doc/usage.md) for immutable state, borrowed models,
+async updates, cleanup, and testing.
 
 ## Run the example
 
