@@ -1,0 +1,22 @@
+name: simple_vm_benchmark
+description: Profile-mode benchmarks for SimpleVM and comparable Flutter APIs.
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+  flutter: '>=3.50.3'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_bloc: 9.1.1
+  flutter_riverpod: 3.4.3
+  get: 4.7.3
+  provider: 6.1.5+1
+  signals_flutter: 7.1.0
+  simple_vm:
+    path: ..
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  vm_service: ^15.4.0

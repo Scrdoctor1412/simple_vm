@@ -1,0 +1,12 @@
+.fvm/
+.dart_tool/
+.flutter-plugins-dependencies
+/build/
+/coverage/
+/pubspec.lock
+.idea/
+*.iml
+/.github/modernize/
+/docs/
+/benchmark/results/
+/benchmark/results.md

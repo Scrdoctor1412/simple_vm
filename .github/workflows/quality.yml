@@ -1,0 +1,71 @@
+name: Quality
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test example/lib example/test benchmark/lib benchmark/tool
+      - run: flutter analyze --fatal-infos lib test
+      - run: flutter test --no-pub test
+      - working-directory: example
+        run: flutter pub get
+      - working-directory: example
+        run: flutter analyze --fatal-infos
+      - working-directory: example
+        run: flutter test --no-pub test
+      - working-directory: example
+        if: runner.os == 'Linux'
+        run: flutter build web --release --no-pub --no-web-resources-cdn
+      - working-directory: example
+        if: runner.os == 'Linux'
+        run: flutter build apk --debug --no-pub
+      - working-directory: example
+        if: runner.os == 'macOS'
+        run: flutter build ios --simulator --debug --no-pub
+
+  benchmark:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - working-directory: benchmark
+        run: flutter pub get
+      - working-directory: benchmark
+        run: flutter analyze --fatal-infos
+      - working-directory: benchmark
+        run: flutter build web --profile --no-pub --no-web-resources-cdn
+      - working-directory: benchmark
+        run: node tool/run-web.mjs --chrome=google-chrome --frames=24
+      - working-directory: benchmark
+        run: dart --enable-vm-service=0 run tool/core_benchmark.dart results/dart-vm.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simple-vm-benchmark
+          path: |
+            benchmark/results/web-profile.json
+            benchmark/results/dart-vm.json
