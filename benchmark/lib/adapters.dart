@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
 import 'package:get/get.dart' as getx;
 import 'package:provider/provider.dart' as provider;
 import 'package:signals_flutter/signals_flutter.dart' as signals;
-import 'package:simple_vm/simple_vm.dart' as svm;
+import 'package:simple_vm/simple_vm.dart';
 
 typedef RenderValue = Widget Function(int);
 typedef Observe = Widget Function(int, RenderValue);
@@ -62,10 +62,10 @@ Adapter _simpleVm(int size) {
   );
 }
 
-class _GridModel extends svm.ViewModel {
-  _GridModel(int size) : cells = List.generate(size, (_) => svm.state(0));
+class _GridModel extends SimpleViewModel {
+  _GridModel(int size) : cells = List.generate(size, (_) => state(0));
 
-  final List<svm.State<int>> cells;
+  final List<SimpleState<int>> cells;
 
   @override
   void onInit() {
@@ -75,7 +75,7 @@ class _GridModel extends svm.ViewModel {
   }
 }
 
-class _Grid extends svm.View<_GridModel> {
+class _Grid extends SimpleView<_GridModel> {
   const _Grid(super.model, this.child) : super.borrowed();
 
   final Widget child;
@@ -84,7 +84,7 @@ class _Grid extends svm.View<_GridModel> {
   Widget build(BuildContext context, _GridModel vm) => child;
 }
 
-class _Cell extends svm.Component<_GridModel> {
+class _Cell extends SimpleComponent<_GridModel> {
   const _Cell(this.index, this.render);
 
   final int index;
@@ -222,7 +222,7 @@ class _RiverpodCell extends riverpod.Notifier<int> {
   @override
   int build() => 0;
 
-  void write(int value) => state = value;
+  void write(int value) => this.state = value;
 }
 
 Adapter _riverpod(int size) {

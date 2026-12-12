@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/widgets.dart' hide View;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simple_vm/simple_vm.dart';
 import 'package:simple_vm/src/reactive/tracking.dart';
 
 void main() {
   test('nullable, record, collection, and sealed snapshots', () {
-    final nullable = state<int?>(null);
+    final SimpleState<int?> nullable = state(null);
     final coordinates = state((x: 1, y: 2));
     final list = state<List<int>>([1]);
     final status = state<_Status>(const _Idle());
@@ -281,14 +281,14 @@ final class _Done extends _Status {
   final String receipt;
 }
 
-class _Counter extends ViewModel {
+class _Counter extends SimpleViewModel {
   final count = state(0);
 
   @override
   void onInit() => own(count);
 }
 
-class _FailsInit extends ViewModel {
+class _FailsInit extends SimpleViewModel {
   final cell = state(0);
   bool released = false;
 
@@ -300,7 +300,7 @@ class _FailsInit extends ViewModel {
   }
 }
 
-class _CounterView extends View<_Counter> {
+class _CounterView extends SimpleView<_Counter> {
   const _CounterView(this.factory, {super.key});
 
   final _Counter Function() factory;
@@ -312,14 +312,14 @@ class _CounterView extends View<_Counter> {
   Widget build(BuildContext context, _Counter vm) => Text('${vm.count.value}');
 }
 
-class _BorrowedCounter extends View<_Counter> {
+class _BorrowedCounter extends SimpleView<_Counter> {
   const _BorrowedCounter(super.model) : super.borrowed();
 
   @override
   Widget build(BuildContext context, _Counter vm) => Text('${vm.count.value}');
 }
 
-class _RecoveringCounter extends View<_Counter> {
+class _RecoveringCounter extends SimpleView<_Counter> {
   const _RecoveringCounter(super.model) : super.borrowed();
 
   @override

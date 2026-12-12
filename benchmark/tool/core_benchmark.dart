@@ -203,14 +203,14 @@ int _lifecycle(int repetitions) {
   return hits;
 }
 
-class _Source extends ViewModel {
+class _Source extends SimpleViewModel {
   final counter = state(0);
 
   @override
   void onInit() => own(counter);
 }
 
-class _Dependent extends ViewModel {
+class _Dependent extends SimpleViewModel {
   _Dependent(this.source);
 
   final _Source source;
@@ -289,7 +289,7 @@ Map<String, int?> _liveClasses(AllocationProfile profile) => {
     if (const {
       'ReactiveObserver',
       'ReactiveNode',
-      'State',
+      'SimpleState',
       '_Source',
     }.contains(item.classRef?.name))
       item.classRef!.name!: item.instancesCurrent,

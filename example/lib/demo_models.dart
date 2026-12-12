@@ -33,7 +33,7 @@ typedef Product = ({int id, String name, int price});
 
 const initialProfile = (name: 'Guest', notifications: true);
 
-class DemoSession extends ViewModel {
+class DemoSession extends SimpleViewModel {
   final _login = state<Login>(const SignedOut());
   final _profile = state(initialProfile);
   final _cart = state<Map<Product, int>>(const {});
@@ -153,7 +153,7 @@ class DemoSession extends ViewModel {
   }
 }
 
-class DashboardModel extends ViewModel {
+class DashboardModel extends SimpleViewModel {
   DashboardModel(this.session);
 
   final DemoSession session;
@@ -202,7 +202,7 @@ final class PaymentFailure extends Payment {
   final StackTrace stack;
 }
 
-class ShopModel extends ViewModel {
+class ShopModel extends SimpleViewModel {
   ShopModel(this.session, this.catalog);
 
   final DemoSession session;
@@ -288,7 +288,7 @@ class ShopModel extends ViewModel {
   }
 }
 
-class ChatWindowModel extends ViewModel {
+class ChatWindowModel extends SimpleViewModel {
   ChatWindowModel(this.session);
 
   final DemoSession session;

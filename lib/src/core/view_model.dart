@@ -3,9 +3,9 @@ import 'state.dart';
 enum _Phase { created, initializing, active, disposing, disposed }
 
 /// Owns presentation state and resources for a screen, feature, or session.
-abstract class ViewModel {
+abstract class SimpleViewModel {
   _Phase _phase = _Phase.created;
-  final _cells = <State<Object?>>{};
+  final _cells = <SimpleState<Object?>>{};
   final _cleanup = <void Function()>[];
 
   /// Whether teardown has begun. Useful after awaiting an asynchronous result.
@@ -38,7 +38,7 @@ abstract class ViewModel {
   void onDispose() {}
 
   /// Registers a state cell that is exclusive to this model.
-  State<T> own<T>(State<T> cell) {
+  SimpleState<T> own<T>(SimpleState<T> cell) {
     _checkRegistration();
     claimState(cell, _cells);
     return cell;
@@ -104,13 +104,13 @@ abstract class ViewModel {
   }
 }
 
-void checkActive(ViewModel model) {
+void checkActive(SimpleViewModel model) {
   if (model._phase != _Phase.active) {
     throw StateError('A borrowed view model must be initialized and active.');
   }
 }
 
-void initializeOwned(ViewModel model) {
+void initializeOwned(SimpleViewModel model) {
   if (model._phase != _Phase.created) {
     throw StateError('An owned view must create a fresh view model.');
   }
@@ -125,7 +125,7 @@ final class _LifecycleFailure implements Exception {
 
   @override
   String toString() => [
-    'ViewModel lifecycle failed: $first',
+    'SimpleViewModel lifecycle failed: $first',
     for (final (error, stack) in secondary) '$error\n$stack',
   ].join('\n');
 }

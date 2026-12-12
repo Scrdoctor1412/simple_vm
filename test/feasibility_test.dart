@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' hide View;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simple_vm/simple_vm.dart';
 import 'package:simple_vm/src/reactive/tracking.dart';
@@ -218,7 +218,7 @@ Widget _app(Widget child) => Directionality(
   child: Align(alignment: Alignment.topLeft, child: child),
 );
 
-class _Model extends ViewModel {
+class _Model extends SimpleViewModel {
   _Model({this.upstream});
 
   final _Model? upstream;
@@ -251,7 +251,7 @@ class _Model extends ViewModel {
   }
 }
 
-class _BorrowedView extends View<_Model> {
+class _BorrowedView extends SimpleView<_Model> {
   const _BorrowedView(super.model, this.render) : super.borrowed();
 
   final Widget Function(BuildContext, _Model) render;
@@ -260,7 +260,7 @@ class _BorrowedView extends View<_Model> {
   Widget build(BuildContext context, _Model vm) => render(context, vm);
 }
 
-class _OwnedView extends View<_Model> {
+class _OwnedView extends SimpleView<_Model> {
   const _OwnedView(this.model);
 
   final _Model model;
@@ -272,7 +272,7 @@ class _OwnedView extends View<_Model> {
   Widget build(BuildContext context, _Model vm) => Text('${vm.count.value}');
 }
 
-class _Reader extends Component<_Model> {
+class _Reader extends SimpleComponent<_Model> {
   const _Reader(this.render);
 
   final Widget Function(BuildContext, _Model) render;
@@ -281,7 +281,7 @@ class _Reader extends Component<_Model> {
   Widget build(BuildContext context, _Model vm) => render(context, vm);
 }
 
-class _CountButton extends Component<_Model> {
+class _CountButton extends SimpleComponent<_Model> {
   const _CountButton({super.key});
 
   @override

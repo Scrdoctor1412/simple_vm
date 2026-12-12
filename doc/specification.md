@@ -4,19 +4,19 @@ The development SDK baseline is Flutter 3.50.3 with Dart 3.14.3.
 
 ## Public API
 
-- `state(initial)` creates a `State<T>` cell with a mutable `value` and a
+- `state(initial)` creates a `SimpleState<T>` cell with a mutable `value` and a
   synchronous `update` transform. The cell compares snapshots with Dart's
   `==`. Collections follow their own equality semantics. Assign a fresh
   snapshot when updating ordinary lists or maps.
-- `ViewModel` owns presentation logic and optionally registers individual cells
+- `SimpleViewModel` owns presentation logic and optionally registers individual cells
   with `own` and cleanup callbacks with `onCleanup`.
-- `View<VM>` creates an element-owned model through `create()` or accepts a
-  caller-owned active model through `View.borrowed`.
-- `Component<VM>` obtains the nearest ancestor `View<VM>` using the same exact
-  generic type. Each component has its own dependencies.
+- `SimpleView<VM>` creates an element-owned model through `create()` or accepts a
+  caller-owned active model through `SimpleView.borrowed`.
+- `SimpleComponent<VM>` obtains the nearest ancestor `SimpleView<VM>` using
+  the same exact generic type. Each component has its own dependencies.
 
-Use an import prefix such as `svm` when Flutter and SimpleVM are both in scope.
-Flutter has its own `View` and `State` types.
+Import `package:simple_vm/simple_vm.dart` alongside Flutter's widget library
+to use both sets of types in the same file.
 
 ## Reads, writes, and rebuilds
 

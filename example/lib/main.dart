@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:simple_vm/simple_vm.dart' as svm;
+import 'package:simple_vm/simple_vm.dart';
 
 import 'demo_models.dart';
 
@@ -19,7 +19,7 @@ class SimpleVmExample extends StatelessWidget {
   );
 }
 
-class _Home extends svm.View<DemoSession> {
+class _Home extends SimpleView<DemoSession> {
   const _Home();
 
   @override
@@ -58,7 +58,7 @@ void _open(BuildContext context, Widget screen) {
   );
 }
 
-class _Account extends svm.Component<DemoSession> {
+class _Account extends SimpleComponent<DemoSession> {
   const _Account();
 
   @override
@@ -135,7 +135,7 @@ class _LoginFormState extends State<_LoginForm> {
   );
 }
 
-class _Dashboard extends svm.View<DashboardModel> {
+class _Dashboard extends SimpleView<DashboardModel> {
   const _Dashboard(this.session);
 
   final DemoSession session;
@@ -153,7 +153,7 @@ class _Dashboard extends svm.View<DashboardModel> {
   );
 }
 
-class _Counter extends svm.Component<DashboardModel> {
+class _Counter extends SimpleComponent<DashboardModel> {
   const _Counter();
 
   @override
@@ -167,7 +167,7 @@ class _Counter extends svm.Component<DashboardModel> {
   );
 }
 
-class _Metric extends svm.Component<DashboardModel> {
+class _Metric extends SimpleComponent<DashboardModel> {
   const _Metric();
 
   @override
@@ -179,7 +179,7 @@ class _Metric extends svm.Component<DashboardModel> {
   );
 }
 
-class _Profile extends svm.Component<DashboardModel> {
+class _Profile extends SimpleComponent<DashboardModel> {
   const _Profile();
 
   @override
@@ -197,7 +197,7 @@ final _catalog = List<Product>.unmodifiable(
   ),
 );
 
-class _Shop extends svm.View<ShopModel> {
+class _Shop extends SimpleView<ShopModel> {
   const _Shop(this.session);
 
   final DemoSession session;
@@ -221,7 +221,7 @@ class _Shop extends svm.View<ShopModel> {
   );
 }
 
-class _ShopSearch extends svm.Component<ShopModel> {
+class _ShopSearch extends SimpleComponent<ShopModel> {
   const _ShopSearch();
 
   @override
@@ -259,7 +259,7 @@ class _ShopSearch extends svm.Component<ShopModel> {
   );
 }
 
-class _ProductList extends svm.Component<ShopModel> {
+class _ProductList extends SimpleComponent<ShopModel> {
   const _ProductList();
 
   @override
@@ -298,7 +298,7 @@ class _ProductList extends svm.Component<ShopModel> {
   }
 }
 
-class _CartLink extends svm.Component<ShopModel> {
+class _CartLink extends SimpleComponent<ShopModel> {
   const _CartLink();
 
   @override
@@ -308,7 +308,7 @@ class _CartLink extends svm.Component<ShopModel> {
   );
 }
 
-class _Checkout extends svm.View<ShopModel> {
+class _Checkout extends SimpleView<ShopModel> {
   const _Checkout(super.model) : super.borrowed();
 
   @override
@@ -379,7 +379,7 @@ class _ChatState extends State<_Chat> {
   );
 }
 
-class _ChatWindow extends svm.View<ChatWindowModel> {
+class _ChatWindow extends SimpleView<ChatWindowModel> {
   const _ChatWindow(this.session, this.title);
 
   final DemoSession session;
@@ -402,7 +402,7 @@ class _ChatWindow extends svm.View<ChatWindowModel> {
   );
 }
 
-class _Messages extends svm.Component<ChatWindowModel> {
+class _Messages extends SimpleComponent<ChatWindowModel> {
   const _Messages();
 
   @override
@@ -452,7 +452,7 @@ class _ComposerState extends State<_Composer> {
   );
 }
 
-class _SendButton extends svm.Component<ChatWindowModel> {
+class _SendButton extends SimpleComponent<ChatWindowModel> {
   const _SendButton({required this.onSent});
 
   final VoidCallback onSent;

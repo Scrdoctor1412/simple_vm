@@ -12,24 +12,24 @@ dependencies:
   simple_vm:
     git:
       url: https://github.com/Scrdoctor1412/simple_vm.git
-      ref: main
+      ref: dev
 ```
 
-Run `flutter pub get`. The current version is `0.0.1-dev.1` and the API may
+Run `flutter pub get`. The current version is `0.0.1-dev.2` and the API may
 change during development. Pin `ref` to a commit for a reproducible build.
 
 ## Counter
 
 Create state on a view model, read it in a view, and call model methods from
-event callbacks. Use a `Component` when a region of a view needs its own
+event callbacks. Use a `SimpleComponent` when a region of a view needs its own
 rebuild boundary.
 
 ```dart
 import 'package:flutter/widgets.dart';
-import 'package:simple_vm/simple_vm.dart' as svm;
+import 'package:simple_vm/simple_vm.dart';
 
-class CounterModel extends svm.ViewModel {
-  final _count = svm.state(0);
+class CounterModel extends SimpleViewModel {
+  final _count = state(0);
 
   int get count => _count.value;
 
@@ -39,7 +39,7 @@ class CounterModel extends svm.ViewModel {
   void increment() => _count.value++;
 }
 
-class CounterView extends svm.View<CounterModel> {
+class CounterView extends SimpleView<CounterModel> {
   const CounterView({super.key});
 
   @override
@@ -53,7 +53,7 @@ class CounterView extends svm.View<CounterModel> {
 }
 ```
 
-Views dispose models they create. Use `View.borrowed` to pass an initialized
+Views dispose models they create. Use `SimpleView.borrowed` to pass an initialized
 model owned by a screen, feature, or session. Use constructor injection to
 share state across view models.
 
@@ -82,7 +82,7 @@ Run `flutter devices` to list connected devices, then run
 `flutter run -d <device-id>` from the same directory.
 
 - [API and lifecycle specification](doc/specification.md)
-- [Benchmark runner](https://github.com/Scrdoctor1412/simple_vm/tree/main/benchmark)
+- [Benchmark runner](https://github.com/Scrdoctor1412/simple_vm/tree/dev/benchmark)
 
 ## License
 

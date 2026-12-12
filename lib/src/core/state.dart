@@ -1,11 +1,11 @@
 import '../reactive/tracking.dart';
 
 /// Creates a reactive cell holding an initial snapshot.
-State<T> state<T>(T initialValue) => State<T>._(initialValue);
+SimpleState<T> state<T>(T initialValue) => SimpleState<T>._(initialValue);
 
 /// A reactive snapshot. Assign a new value to propagate a change.
-final class State<T> {
-  State._(this._value);
+final class SimpleState<T> {
+  SimpleState._(this._value);
 
   final _node = ReactiveNode();
   T _value;
@@ -73,7 +73,7 @@ final class State<T> {
   }
 }
 
-void claimState(State<Object?> cell, Set<State<Object?>> owned) {
+void claimState(SimpleState<Object?> cell, Set<SimpleState<Object?>> owned) {
   cell._checkAlive();
   if (owned.contains(cell)) return;
   if (cell._owned) throw StateError('This state cell already has an owner.');
@@ -81,4 +81,4 @@ void claimState(State<Object?> cell, Set<State<Object?>> owned) {
   owned.add(cell);
 }
 
-void disposeState(State<Object?> cell) => cell._dispose();
+void disposeState(SimpleState<Object?> cell) => cell._dispose();
