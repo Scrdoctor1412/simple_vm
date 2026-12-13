@@ -69,6 +69,7 @@ const browser = spawn(chrome, [
 const trials = [];
 let socket;
 let version;
+let viewport;
 let beforeNavigation;
 let afterGc;
 let completed = false;
@@ -138,6 +139,11 @@ try {
   beforeNavigation = await send('Runtime.getHeapUsage');
   await send('Page.navigate', { url: 'http://127.0.0.1:' + port + '/?' + query });
   await finished;
+  const metrics = await send('Runtime.evaluate', {
+    expression: '({ width: innerWidth, height: innerHeight, devicePixelRatio })',
+    returnByValue: true,
+  });
+  viewport = metrics.result.value;
   const mismatch = trials.find((trial) =>
     trial.expectedRebuilds !== undefined && trial.rebuilds !== trial.expectedRebuilds,
   );
@@ -175,7 +181,8 @@ try {
       logicalCpus: cpus().length,
       ramBytes: totalmem(),
       browser: version?.Browser,
-      viewport: '1280x900',
+      requestedWindowSize: '1280x900',
+      viewport,
     },
     settings: Object.fromEntries(query),
     javascriptHeap: { beforeNavigation, afterGc },

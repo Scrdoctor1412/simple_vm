@@ -135,6 +135,37 @@ void main() {
     }
   });
 
+  test('repeated failed tracking recovers and drops obsolete edges', () {
+    final active = state(0);
+    final abandoned = List.generate(64, (_) => state(0));
+    var notifications = 0;
+    final observer = ReactiveObserver(() => notifications++);
+    addTearDown(observer.dispose);
+
+    for (var cycle = 0; cycle < 32; cycle++) {
+      observer.track(() => active.value);
+      for (final cell in abandoned) {
+        expect(
+          () =>
+              observer.track(() => throw StateError('build at ${cell.value}')),
+          throwsStateError,
+        );
+        expect(ReactiveObserver.isTracking, isFalse);
+      }
+      expect(observer.dependencyCount, abandoned.length + 1);
+      observer.track(() => active.value);
+      expect(observer.dependencyCount, 1);
+
+      final before = notifications;
+      for (final cell in abandoned) {
+        cell.value++;
+      }
+      expect(notifications, before);
+      active.value++;
+      expect(notifications, before + 1);
+    }
+  });
+
   testWidgets('changing an owned view key starts a new lifecycle', (
     tester,
   ) async {
@@ -185,6 +216,40 @@ void main() {
     await tester.pump();
     expect(find.text('5'), findsOneWidget);
   });
+
+  testWidgets(
+    'queued invalidation survives repeated unmount in the same frame',
+    (tester) async {
+      final model = _Counter()..initialize();
+      addTearDown(model.dispose);
+      var builds = 0;
+      final view = _CountingCounter(model, () => builds++);
+
+      Widget tree({required bool remove}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            Builder(
+              builder: (_) {
+                if (remove) model.count.value++;
+                return const SizedBox();
+              },
+            ),
+            if (!remove) view,
+          ],
+        ),
+      );
+
+      for (var cycle = 1; cycle <= 64; cycle++) {
+        await tester.pumpWidget(tree(remove: false));
+        await tester.pumpWidget(tree(remove: true));
+        model.count.value++;
+        await tester.pump();
+        expect(builds, cycle);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 
   testWidgets('Navigator coverage keeps the route owner alive', (tester) async {
     final navigator = GlobalKey<NavigatorState>();
@@ -317,6 +382,18 @@ class _BorrowedCounter extends SimpleView<_Counter> {
 
   @override
   Widget build(BuildContext context, _Counter vm) => Text('${vm.count.value}');
+}
+
+class _CountingCounter extends SimpleView<_Counter> {
+  const _CountingCounter(super.model, this.onBuild) : super.borrowed();
+
+  final VoidCallback onBuild;
+
+  @override
+  Widget build(BuildContext context, _Counter vm) {
+    onBuild();
+    return Text('${vm.count.value}');
+  }
 }
 
 class _RecoveringCounter extends SimpleView<_Counter> {

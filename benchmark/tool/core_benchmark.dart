@@ -16,6 +16,13 @@ import 'package:vm_service/vm_service_io.dart';
 
 typedef _Workload = int Function(int repetitions);
 
+const _trackedClasses = {
+  'ReactiveObserver',
+  'ReactiveNode',
+  'SimpleState',
+  '_Source',
+};
+
 Future<void> main(List<String> args) async {
   final output = File(args.firstOrNull ?? 'results/dart-vm.json');
   final uri = (await developer.Service.getInfo()).serverWebSocketUri;
@@ -68,6 +75,8 @@ Future<void> main(List<String> args) async {
         );
         final gcWallUs = _unionOf(intervals);
         final allocations = _sum(lived, (item) => item.instancesAccumulated);
+        final beforeClasses = _liveClasses(before);
+        final afterClasses = _liveClasses(after);
         results.add({
           'workload': entry.key,
           'trial': trial,
@@ -91,8 +100,12 @@ Future<void> main(List<String> args) async {
                 'durationUs': end - start,
               },
           ],
-          'liveClassesBefore': _liveClasses(before),
-          'liveClassesAfterGc': _liveClasses(after),
+          'liveClassesBefore': beforeClasses,
+          'liveClassesAfterGc': afterClasses,
+          'retainedClassDelta': {
+            for (final name in _trackedClasses)
+              name: (afterClasses[name] ?? 0) - (beforeClasses[name] ?? 0),
+          },
           'gcEvents': [
             for (final event in gcEvents)
               {
@@ -286,11 +299,6 @@ int _unionOf(List<(String, int, int)> intervals) {
 
 Map<String, int?> _liveClasses(AllocationProfile profile) => {
   for (final item in profile.members ?? const <ClassHeapStats>[])
-    if (const {
-      'ReactiveObserver',
-      'ReactiveNode',
-      'SimpleState',
-      '_Source',
-    }.contains(item.classRef?.name))
+    if (_trackedClasses.contains(item.classRef?.name))
       item.classRef!.name!: item.instancesCurrent,
 };

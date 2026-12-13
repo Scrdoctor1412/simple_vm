@@ -10,6 +10,12 @@ import 'package:simple_vm/simple_vm.dart';
 
 typedef RenderValue = Widget Function(int);
 typedef Observe = Widget Function(int, RenderValue);
+typedef ObserveBranch = Widget Function(
+  int gate,
+  int first,
+  int second,
+  RenderValue,
+);
 
 enum Library {
   simpleVm,
@@ -27,12 +33,14 @@ class Adapter {
   const Adapter({
     required this.write,
     required this.observe,
+    this.observeBranch,
     this.wrap = _identity,
     this.dispose = _doNothing,
   });
 
   final void Function(int, int) write;
   final Observe observe;
+  final ObserveBranch? observeBranch;
   final Widget Function(Widget) wrap;
   final FutureOr<void> Function() dispose;
 }
@@ -57,6 +65,7 @@ Adapter _simpleVm(int size) {
   return Adapter(
     write: (index, value) => model.cells[index].value = value,
     observe: _Cell.new,
+    observeBranch: _BranchCell.new,
     wrap: (child) => _Grid(model, child),
     dispose: model.dispose,
   );
@@ -93,6 +102,21 @@ class _Cell extends SimpleComponent<_GridModel> {
   @override
   Widget build(BuildContext context, _GridModel vm) =>
       render(vm.cells[index].value);
+}
+
+class _BranchCell extends SimpleComponent<_GridModel> {
+  const _BranchCell(this.gate, this.first, this.second, this.render);
+
+  final int gate;
+  final int first;
+  final int second;
+  final RenderValue render;
+
+  @override
+  Widget build(BuildContext context, _GridModel vm) {
+    final index = vm.cells[gate].value.isEven ? first : second;
+    return render(vm.cells[index].value);
+  }
 }
 
 Adapter _setState(int size) {

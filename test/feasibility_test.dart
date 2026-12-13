@@ -157,7 +157,7 @@ void main() {
     expect(find.text('session 4'), findsOneWidget);
   });
 
-  testWidgets('POC-04: a reparented component binds its new ancestor', (
+  testWidgets('POC-04: repeated reparenting binds the current ancestor', (
     tester,
   ) async {
     final left = _Model()..initialize();
@@ -178,10 +178,16 @@ void main() {
 
     await tester.pumpWidget(tree(move: false));
     final element = key.currentContext;
-    await tester.pumpWidget(tree(move: true));
-    expect(key.currentContext, same(element));
-    await tester.tap(find.byKey(key));
-    expect((left.count.value, right.count.value), (0, 1));
+    for (var move = 1; move <= 24; move++) {
+      await tester.pumpWidget(tree(move: move.isOdd));
+      expect(key.currentContext, same(element));
+      await tester.tap(find.byKey(key));
+      await tester.pump();
+      expect(
+        (left.count.value, right.count.value),
+        (move ~/ 2, (move + 1) ~/ 2),
+      );
+    }
   });
 
   testWidgets('POC-05: unmount disposes only the owned model', (tester) async {

@@ -15,14 +15,23 @@ enum Scenario {
   fanout(1000, 1000, 1),
   highRate(1000, 100, 16),
   streaming(1000, 100, 16),
-  dynamicBranch(10000, 1000, 1);
+  dynamicBranch(10000, 1000, 1),
+  dynamicDirect(10000, 1000, 1);
 
   const Scenario(this.cells, this.observers, this.writesPerFrame);
 
   final int cells;
   final int observers;
   final int writesPerFrame;
+
+  bool get changesBranch => this == dynamicBranch || this == dynamicDirect;
+
+  bool supports(Library library) =>
+      this != dynamicDirect || library == Library.simpleVm;
 }
+
+const _branchPeriod = 8;
+const _engineCommit = String.fromEnvironment('SIMPLE_VM_ENGINE_COMMIT');
 
 void main(List<String> arguments) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -64,6 +73,9 @@ class _BenchmarkState extends State<_Benchmark> {
     try {
       final libraries = _parseEnum(query['library'], Library.values);
       final scenarios = _parseEnum(query['scenario'], Scenario.values);
+      if (!scenarios.any((scenario) => libraries.any(scenario.supports))) {
+        throw ArgumentError('dynamicDirect requires library=simpleVm.');
+      }
       final repeat = _parsePositive(query['repeat'], 3);
       final warm = _parsePositive(query['warm'], 12);
       final frames = _parsePositive(query['frames'], 48);
@@ -73,6 +85,7 @@ class _BenchmarkState extends State<_Benchmark> {
           for (var offset = 0; offset < libraries.length; offset++) {
             if (!mounted) return;
             final library = libraries[(offset + trial) % libraries.length];
+            if (!scenario.supports(library)) continue;
             final result = await _measure(
               library,
               scenario,
@@ -127,9 +140,11 @@ class _BenchmarkState extends State<_Benchmark> {
 
       int indexAt(int frame, int offset) => switch (scenario) {
         Scenario.fanout => 0,
-        Scenario.dynamicBranch when frame % 8 == 0 => scenario.cells - 1,
-        Scenario.dynamicBranch =>
-          ((frame ~/ 8 + 1) % 2) * scenario.observers +
+        Scenario.dynamicBranch || Scenario.dynamicDirect
+            when frame % _branchPeriod == 0 =>
+          scenario.cells - 1,
+        Scenario.dynamicBranch || Scenario.dynamicDirect =>
+          ((frame ~/ _branchPeriod + 1) % 2) * scenario.observers +
               frame % scenario.observers,
         _ => (frame * scenario.writesPerFrame + offset) % scenario.observers,
       };
@@ -139,8 +154,14 @@ class _BenchmarkState extends State<_Benchmark> {
         await _scheduler.endOfFrame;
       }
 
-      final timings = <FrameTiming>[];
-      void collect(List<FrameTiming> batch) => timings.addAll(batch);
+      final timings = <int, FrameTiming>{};
+      final measuredFrameNumbers = <int>{};
+      void collect(List<FrameTiming> batch) {
+        for (final timing in batch) {
+          timings[timing.frameNumber] = timing;
+        }
+      }
+
       final frameUs = <int>[];
       final writeUs = <int>[];
       final startBuilds = _builds;
@@ -152,11 +173,28 @@ class _BenchmarkState extends State<_Benchmark> {
           writeUs.add(clock.elapsedMicroseconds);
           await _scheduler.endOfFrame;
           frameUs.add(clock.elapsedMicroseconds);
+          measuredFrameNumbers.add(
+            _scheduler.platformDispatcher.frameData.frameNumber,
+          );
+        }
+        if (!measuredFrameNumbers.every(timings.containsKey)) {
+          // Flutter delivers raster timings asynchronously in batches.
+          await Future<void>.delayed(const Duration(milliseconds: 1100));
         }
       } finally {
         _scheduler.removeTimingsCallback(collect);
       }
+      final measuredTimings = [
+        for (final number in measuredFrameNumbers) ?timings[number],
+      ];
       final buildCount = _builds - startBuilds;
+      final expectedBuilds = _expectedRebuilds(scenario, warm, frames);
+      if (buildCount != expectedBuilds) {
+        throw StateError(
+          '${library.name}/${scenario.name} rebuilt $buildCount leaves, '
+          'expected $expectedBuilds.',
+        );
+      }
       lifetime.reset();
       setState(() => _content = const SizedBox.shrink());
       removed = true;
@@ -168,6 +206,7 @@ class _BenchmarkState extends State<_Benchmark> {
         'library': library.name,
         'scenario': scenario.name,
         'trial': trial,
+        if (_engineCommit.isNotEmpty) 'engineCommit': _engineCommit,
         'mode': kProfileMode
             ? 'profile'
             : kReleaseMode
@@ -179,21 +218,25 @@ class _BenchmarkState extends State<_Benchmark> {
         'sampleFrames': frames,
         'writes': ops,
         'rebuilds': buildCount,
-        if (scenario != Scenario.dynamicBranch)
-          'expectedRebuilds': scenario == Scenario.fanout
-              ? ops * scenario.observers
-              : ops,
+        'expectedRebuilds': expectedBuilds,
         'startupUs': startupUs,
         'unmountAndDisposeUs': lifetime.elapsedMicroseconds,
         'writesPerSecond': ops * 1000000 ~/ math.max(1, frameUs.reduce(_add)),
         'writeUs': _distribution(writeUs),
         'frameWallUs': _distribution(frameUs),
-        if (timings.isNotEmpty) ...{
+        'engineSampleFrames': measuredTimings.length,
+        if (measuredTimings.isNotEmpty) ...{
           'engineBuildUs': _distribution([
-            for (final timing in timings) timing.buildDuration.inMicroseconds,
+            for (final timing in measuredTimings)
+              timing.buildDuration.inMicroseconds,
+          ]),
+          'engineRasterUs': _distribution([
+            for (final timing in measuredTimings)
+              timing.rasterDuration.inMicroseconds,
           ]),
           'engineTotalUs': _distribution([
-            for (final timing in timings) timing.totalSpan.inMicroseconds,
+            for (final timing in measuredTimings)
+              timing.totalSpan.inMicroseconds,
           ]),
         },
       };
@@ -221,6 +264,12 @@ class _BenchmarkState extends State<_Benchmark> {
         (gate) =>
             adapter.observe((gate % 2) * scenario.observers + index, render),
       ),
+      Scenario.dynamicDirect => adapter.observeBranch!(
+        scenario.cells - 1,
+        index,
+        scenario.observers + index,
+        render,
+      ),
       _ => adapter.observe(index, render),
     };
   }
@@ -233,8 +282,8 @@ class _BenchmarkState extends State<_Benchmark> {
   ) async {
     final offsets = Iterable<int>.generate(scenario.writesPerFrame);
     void write(int offset) {
-      final value = scenario == Scenario.dynamicBranch && frame % 8 == 0
-          ? frame ~/ 8 + 1
+      final value = scenario.changesBranch && frame % _branchPeriod == 0
+          ? frame ~/ _branchPeriod + 1
           : frame * scenario.writesPerFrame + offset + 1;
       adapter.write(indexAt(frame, offset), value);
     }
@@ -267,6 +316,17 @@ class _BenchmarkState extends State<_Benchmark> {
 }
 
 int _add(int a, int b) => a + b;
+
+int _expectedRebuilds(Scenario scenario, int warm, int frames) {
+  final writes = frames * scenario.writesPerFrame;
+  if (scenario == Scenario.fanout) return writes * scenario.observers;
+  if (scenario.changesBranch) {
+    final switches =
+        (warm + frames - 1) ~/ _branchPeriod - (warm - 1) ~/ _branchPeriod;
+    return writes + switches * (scenario.observers - 1);
+  }
+  return writes;
+}
 
 List<T> _parseEnum<T extends Enum>(String? input, List<T> options) =>
     input == null

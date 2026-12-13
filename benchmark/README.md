@@ -3,6 +3,9 @@
 Use Flutter 3.50.3, Chrome, and Node.js 22 or later. The benchmark package's
 lockfile records all comparison dependencies.
 
+See the [development baseline](dev-baseline.md) for measured results and
+stress-test coverage.
+
 ```sh
 flutter pub get
 flutter build web --profile --no-web-resources-cdn
@@ -11,8 +14,8 @@ dart --enable-vm-service=0 run tool/core_benchmark.dart results/dart-vm.json
 ```
 
 Run these commands from `benchmark/`. The web runner defaults to nine
-adapters, six scenarios, three repetitions, twelve warm-up frames, and 48
-sample frames per trial. It rotates adapter order across repetitions. Pass
+adapters, three repetitions, twelve warm-up frames, and 48 sample frames per
+trial. It rotates adapter order across repetitions. Pass
 `--library=simpleVm,valueNotifier`, `--scenario=largeTree,fanout`,
 `--frames=120`, or `--output=/path/to/result.json` to change the run.
 
@@ -21,9 +24,26 @@ The adapters cover SimpleVM, local `setState`, `ValueNotifier`,
 render equal-sized leaves with the same subscriptions per scenario. The
 high-rate workload writes 16 cells per frame. The streaming workload sends
 the same writes through a Dart stream. Wall timings cover writes through the
-end of the Flutter frame. Reported engine timings come from Flutter where
-available. The dynamic workload deliberately measures the same two-level
-subscription shape in every adapter.
+end of the Flutter frame. Engine build, raster, and total durations are
+reported separately for the measured frames with matching engine samples.
+`engineSampleFrames` records that coverage.
+
+The six comparative scenarios share the same widget and subscription shapes.
+`dynamicBranch` uses two levels: an observer for the gate and an observer
+for the selected value. `dynamicDirect` measures the same reads and writes
+with one SimpleVM component that selects and reads the branch in its build.
+The runner executes that scenario only with the SimpleVM adapter. Both
+scenarios check the exact rebuild count from the gate switches and cell writes.
+
+For deeper comparison of P95 and P99, increase the sample and warm-up counts
+and keep the device, SDK, renderer, and workload fixed.
+When capturing a Git baseline, pass
+`--dart-define=SIMPLE_VM_ENGINE_COMMIT=<commit>` to the build command to store
+the engine revision in every profile trial.
+
+```sh
+node tool/run-web.mjs --chrome=/path/to/chrome --library=simpleVm,valueNotifier --scenario=largeTree,streaming,dynamicBranch,dynamicDirect --warm=120 --frames=600 --repeat=5 --output=results/dev-baseline-web.json
+```
 
 The local web screening budgets are a median trial P95 wall sample of
 16.7 ms for sparse, large tree, high-rate, and streaming scenarios and
@@ -38,7 +58,9 @@ immutable 10k-item copies, cross-VM propagation, and repeated construction and
 disposal. The VM run includes JIT warm-up, allocation profiles, and GC
 events. GC wall time is the union of recorded GC timeline intervals during
 the measured workload, including concurrent GC. The browser heap snapshots
-bracket a whole run and measure aggregate browser heap use.
+bracket a whole run and measure aggregate browser heap use. The Dart VM
+output also records the change in live counts for tracked classes between
+the pre-run and post-run GC snapshots.
 
 ## Windows profile
 
