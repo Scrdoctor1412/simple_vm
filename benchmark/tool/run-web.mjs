@@ -8,7 +8,6 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const web = resolve(root, 'build/web');
 const args = new Map(
   process.argv.slice(2).map((argument) => {
     const match = /^--([^=]+)=(.+)$/.exec(argument);
@@ -16,6 +15,9 @@ const args = new Map(
     return [match[1], match[2]];
   }),
 );
+const web = args.has('build-dir')
+  ? resolve(args.get('build-dir'))
+  : resolve(root, 'build/web');
 const chrome = args.get('chrome') ?? process.env.CHROME_EXECUTABLE ?? 'chrome';
 const output = resolve(args.get('output') ?? join(root, 'results/web-profile.json'));
 const query = new URLSearchParams();

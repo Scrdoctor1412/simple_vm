@@ -166,6 +166,45 @@ void main() {
     }
   });
 
+  test('tracking isolates repeated and nested reads across builds', () {
+    final first = state(0);
+    final second = state(0);
+    final third = state(0);
+    final nested = state(0);
+    var outerChanges = 0;
+    var innerChanges = 0;
+    final outer = ReactiveObserver(() => outerChanges++);
+    final inner = ReactiveObserver(() => innerChanges++);
+    addTearDown(outer.dispose);
+    addTearDown(inner.dispose);
+
+    expect(
+      outer.track(() {
+        final sum = first.value + second.value + first.value;
+        inner.track(() => nested.value + nested.value);
+        return sum + third.value + third.value;
+      }),
+      0,
+    );
+    expect((outer.dependencyCount, inner.dependencyCount), (3, 1));
+    expect(ReactiveObserver.isTracking, isFalse);
+
+    third.value++;
+    nested.value++;
+    expect((outerChanges, innerChanges), (1, 1));
+
+    outer.track(() => second.value + second.value);
+    inner.track(() => first.value);
+    expect((outer.dependencyCount, inner.dependencyCount), (1, 1));
+    third.value++;
+    nested.value++;
+    expect((outerChanges, innerChanges), (1, 1));
+
+    first.value++;
+    second.value++;
+    expect((outerChanges, innerChanges), (2, 2));
+  });
+
   testWidgets('changing an owned view key starts a new lifecycle', (
     tester,
   ) async {

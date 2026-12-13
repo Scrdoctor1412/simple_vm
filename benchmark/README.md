@@ -4,7 +4,8 @@ Use Flutter 3.50.3, Chrome, and Node.js 22 or later. The benchmark package's
 lockfile records all comparison dependencies.
 
 See the [development baseline](dev-baseline.md) for measured results and
-stress-test coverage.
+stress-test coverage, and the [tracking experiment](tracking-experiment.md)
+for the first engine optimization measured against that source revision.
 
 ```sh
 flutter pub get
@@ -17,7 +18,8 @@ Run these commands from `benchmark/`. The web runner defaults to nine
 adapters, three repetitions, twelve warm-up frames, and 48 sample frames per
 trial. It rotates adapter order across repetitions. Pass
 `--library=simpleVm,valueNotifier`, `--scenario=largeTree,fanout`,
-`--frames=120`, or `--output=/path/to/result.json` to change the run.
+`--frames=120`, or `--output=/path/to/result.json` to change the run. Use
+`--build-dir=/path/to/profile-build` to select a compiled build for A/B runs.
 
 The adapters cover SimpleVM, local `setState`, `ValueNotifier`,
 `ChangeNotifier`, Provider, GetX, Riverpod, Cubit, and Signals Flutter. They
